@@ -1555,7 +1555,7 @@ export default function AdminOrderManagement({ products = [] }) {
                 />
                 <div className="receipt-logo">Gian&apos;s Foodhouse</div>
                 <div className="receipt-sub">Poblacion, San Miguel, Bohol</div>
-                <div className="receipt-sub">Tel: 0950 498 1269</div>
+                <div className="receipt-sub">Tel: 0928 984 2688</div>
                 <div className="receipt-divider">- - - - - - - - - - - - - - - - - - - -</div>
               </div>
 

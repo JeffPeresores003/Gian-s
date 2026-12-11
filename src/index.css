@@ -3459,8 +3459,8 @@ body {
 
 @media print {
   @page {
-    size: 72mm 185mm;
-    margin: 2mm 3mm;
+    size: 58mm 210mm;
+    margin: 1mm 2mm;
   }
 
   html, body {
@@ -3470,9 +3470,9 @@ body {
     min-height: auto !important;
     margin: 0 auto !important;
     padding: 0 !important;
-    width: 70mm !important;
-    max-width: 70mm !important;
-    font-size: 11px !important;
+    width: 48mm !important;
+    max-width: 48mm !important;
+    font-size: 10px !important;
     font-family: 'Courier New', Courier, monospace !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
@@ -3487,7 +3487,9 @@ body {
   .modal-overlay,
   .modal-card,
   #printable-receipt,
-  #printable-receipt * {
+  #printable-receipt *,
+  #admin-printable-receipt,
+  #admin-printable-receipt * {
     visibility: visible !important;
   }
 
@@ -3512,8 +3514,8 @@ body {
     transform: none !important;
     overflow: visible !important;
     max-height: none !important;
-    max-width: 70mm !important;
-    width: 70mm !important;
+    max-width: 48mm !important;
+    width: 48mm !important;
     padding: 0 !important;
     margin: 0 auto !important;
     display: block !important;
@@ -3532,23 +3534,23 @@ body {
     display: none !important;
   }
 
-  #printable-receipt {
+  #printable-receipt,
+  #admin-printable-receipt {
     display: block !important;
     position: static !important;
     left: auto !important;
     top: auto !important;
-    width: 70mm !important;
-    max-width: 70mm !important;
+    width: 48mm !important;
+    max-width: 48mm !important;
     margin: 0 auto !important;
-    padding: 4px 2px !important;
+    padding: 2px 1px !important;
     border: none !important;
     box-shadow: none !important;
     background: #fff !important;
     color: #000 !important;
-    font-size: 11px !important;
+    font-size: 10px !important;
     line-height: 1.25 !important;
     page-break-inside: avoid !important;
-    page-break-after: avoid !important;
   }
 }
 

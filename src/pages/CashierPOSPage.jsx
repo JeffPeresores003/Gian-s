@@ -4,7 +4,9 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import api, { getImageUrl } from '../lib/api';
 import AdminSalesReport from '../components/AdminSalesReport';
-import printReceiptSlip from '../lib/printReceipt';
+import PrinterSettingsModal from '../components/PrinterSettingsModal';
+import { loadPrinterSettings, resolvePrinterProfile } from '../lib/printerSettings';
+import { printOrderReceipt, printKitchenOrderSlip } from '../lib/printReceipt';
 import FlavorModal, { hasFlavors, cartKeyOf, displayName } from '../components/FlavorModal';
 import {
   ShoppingBag,
@@ -43,6 +45,7 @@ import {
   Phone,
   Tag,
   Percent,
+  Settings,
 } from 'lucide-react';
 
 export default function CashierPOSPage() {
@@ -101,6 +104,11 @@ export default function CashierPOSPage() {
   // ---------- Completed Order Receipt Modal ----------
   const [completedOrder, setCompletedOrder] = useState(null);
   const [showReceiptModal, setShowReceiptModal] = useState(false);
+
+  // ---------- Printer Settings State ----------
+  const [printerSettings, setPrinterSettings] = useState(() => loadPrinterSettings());
+  const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
 
   // ---------- Order History State ----------
   const [historyOrders, setHistoryOrders] = useState([]);
@@ -289,15 +297,32 @@ export default function CashierPOSPage() {
       const res = await api.post('/orders', payload);
       const newOrder = res.data?.order;
 
-      // Show receipt popup
-      setCompletedOrder({
+      const orderSnapshot = {
         ...newOrder,
-        items: [...cart],
-      });
+        notes: payload.notes,
+        orderNotes: orderNotes.trim(),
+        subtotal: cartSubtotal,
+        discountActive: discount.active,
+        discountLabel,
+        discountAmount,
+        items: cart.map((item) => ({ ...item })),
+      };
+
+      // Show receipt popup
+      setCompletedOrder(orderSnapshot);
       setShowReceiptModal(true);
 
       addToast(`Order ${newOrder?.order_number || ''} placed successfully!`, 'success');
       clearCart();
+
+      if (printerSettings.autoPrintKitchen) {
+        printKitchenOrderSlip(orderSnapshot, printerSettings).catch((printErr) => {
+          addToast(
+            `Order saved, but kitchen print failed: ${printErr?.message || 'Check printer connection.'}`,
+            'error'
+          );
+        });
+      }
     } catch (err) {
       const msg = err.response?.data?.message || 'Failed to complete order.';
       addToast(msg, 'error');
@@ -453,8 +478,26 @@ export default function CashierPOSPage() {
     navigate('/admin/login');
   };
 
-  const handlePrint = () => {
-    printReceiptSlip('printable-receipt');
+  const handlePrint = async () => {
+    const activeOrder = completedOrder || viewingReceiptOrder;
+    setPrintingReceipt(true);
+    try {
+      const result = await printOrderReceipt(
+        {
+          order: activeOrder,
+          elementId: 'printable-receipt',
+          cashierName: user?.username,
+        },
+        printerSettings
+      );
+      if (result?.mode && result.mode !== 'browser') {
+        addToast(`Receipt printed via ${result.printerName}.`, 'success');
+      }
+    } catch (err) {
+      addToast(err?.message || 'Failed to print receipt. Check printer settings.', 'error');
+    } finally {
+      setPrintingReceipt(false);
+    }
   };
 
 
@@ -566,6 +609,17 @@ export default function CashierPOSPage() {
             <ExternalLink size={14} />
             <span>Public Menu</span>
           </a>
+
+          <button
+            type="button"
+            className="btn-pos-aux"
+            onClick={() => setShowPrinterSettings(true)}
+            title="Configure POS & Kitchen Printers"
+            id="pos-printer-settings-btn"
+          >
+            <Settings size={14} />
+            <span>Settings</span>
+          </button>
 
           <button
             type="button"
@@ -1855,7 +1909,7 @@ export default function CashierPOSPage() {
                 />
                 <div className="receipt-logo">Gian&apos;s Foodhouse</div>
                 <div className="receipt-sub">Poblacion, San Miguel, Bohol</div>
-                <div className="receipt-sub">Tel: 0950 498 1269</div>
+                <div className="receipt-sub">Tel: 0928 984 2688</div>
                 <div className="receipt-divider">- - - - - - - - - - - - - - - - - - - -</div>
               </div>
 
@@ -1926,15 +1980,15 @@ export default function CashierPOSPage() {
 
                     <div className="receipt-totals">
                       {/* Show discount line on receipt for fresh orders */}
-                      {completedOrder && discount.active && (
+                      {completedOrder && completedOrder.discountActive && (
                         <>
                           <div className="receipt-total-row">
                             <span>Subtotal:</span>
-                            <span>₱{cartSubtotal.toFixed(2)}</span>
+                            <span>₱{Number(completedOrder.subtotal || 0).toFixed(2)}</span>
                           </div>
                           <div className="receipt-total-row" style={{ color: '#16a34a', fontWeight: 700 }}>
-                            <span>Discount ({discountLabel}):</span>
-                            <span>-₱{discountAmount.toFixed(2)}</span>
+                            <span>Discount ({completedOrder.discountLabel}):</span>
+                            <span>-₱{Number(completedOrder.discountAmount || 0).toFixed(2)}</span>
                           </div>
                         </>
                       )}
@@ -1979,9 +2033,12 @@ export default function CashierPOSPage() {
                 type="button"
                 className="btn-print"
                 onClick={handlePrint}
+                disabled={printingReceipt}
                 id="print-receipt-btn"
+                title={`Print via ${resolvePrinterProfile(printerSettings, 'receipt').name}`}
               >
-                <Printer size={16} /> Print Receipt
+                {printingReceipt ? <Loader2 className="spinner" size={16} /> : <Printer size={16} />}
+                <span>{printingReceipt ? 'Printing...' : 'Print Receipt'}</span>
               </button>
               <button
                 type="button"
@@ -1998,6 +2055,16 @@ export default function CashierPOSPage() {
           </div>
         </div>
       ) : null}
+
+      {/* ─── PRINTER SETTINGS MODAL ─── */}
+      {showPrinterSettings && (
+        <PrinterSettingsModal
+          settings={printerSettings}
+          onSave={setPrinterSettings}
+          onClose={() => setShowPrinterSettings(false)}
+          addToast={addToast}
+        />
+      )}
     </div>
   );
 }

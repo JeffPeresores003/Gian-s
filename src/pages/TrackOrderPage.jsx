@@ -298,7 +298,7 @@ export default function TrackOrderPage() {
       ctx.font = '11px "Courier New", Courier, monospace';
       ctx.fillText('Poblacion, San Miguel, Bohol', canvasWidth / 2, y);
       y += 15;
-      ctx.fillText('Tel: 0950 498 1269', canvasWidth / 2, y);
+      ctx.fillText('Tel: 0928 984 2688', canvasWidth / 2, y);
       y += 18;
 
       y = drawDashedDivider(y);
